@@ -10,5 +10,7 @@ version = "0.1.0"
 gio = "^0.16.0"
 glib = "^0.16.0"
 log = "^0.4.1"
-rmp-serialize = "^0.8.0"
-rustc-serialize = "^0.3.24"
+# Older MessagePack codecs used by adblock require the read_data_* helpers.
+rmp = ">=0.8.11, <=0.8.12"
+rmp-serde = "0.15.5"
+serde = { version = "1", features = ["derive"] }
