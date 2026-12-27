@@ -31,8 +31,10 @@
     unused_qualifications,
 )]
 
-extern crate rmp_serialize;
-extern crate rustc_serialize;
+extern crate rmp_serde;
+extern crate serde;
+
+use serde::{Deserialize, Serialize};
 
 pub mod protocol;
 
@@ -40,7 +42,7 @@ pub mod protocol;
 pub const LAST_MARK: u8 = b'\'';
 
 /// Action that should be executed from the UI process.
-#[derive(Clone, Debug, RustcEncodable, RustcDecodable)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Action {
     /// Copy the specified link in the clipboard.
     CopyLink(String),
@@ -56,7 +58,7 @@ pub enum Action {
 
 /// The mode for the follow mode.
 /// This indicates the action that will be taken after an hint is selected.
-#[derive(Clone, Copy, Debug, RustcEncodable, RustcDecodable)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub enum FollowMode {
     /// The link will be clicked.
     Click,
@@ -68,14 +70,13 @@ pub enum FollowMode {
     Hover,
 }
 
-/// The decoder fails with "variant type overflow" when directly using InnerMessage, so wrap it in
-/// a tuple-struct as a workaround.
-#[derive(Clone, Debug, RustcEncodable, RustcDecodable)]
+/// Message exchanged between the browser and web extension.
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Message(pub InnerMessage);
 
 /// Message representing actions to to in the web page.
 // Switch to SimpleMsg to avoid these empty ().
-#[derive(Clone, Debug, RustcEncodable, RustcDecodable)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum InnerMessage {
     /// Response to ActivateHint.
     ActivateAction(Action),
@@ -137,7 +138,7 @@ pub enum InnerMessage {
 }
 
 /// Either all the page is shown (hence, no percentage) or a value between 0 and 100.
-#[derive(Clone, Copy, Debug, RustcEncodable, RustcDecodable)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub enum Percentage {
     /// No percentage, since all the page is shown.
     All,

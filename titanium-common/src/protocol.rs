@@ -21,32 +21,20 @@
 
 //! Communication protocol between the UI process and the web processes.
 
-use rmp_serialize::{Decoder, Encoder};
-use rustc_serialize::{Decodable, Encodable};
-
 use Message;
 use crate::InnerMessage;
 
 /// Encode a message to be sent on the wire.
 pub fn encode(msg: InnerMessage) -> Result<Vec<u8>, String> {
-    let mut buffer = vec![];
-    match Message(msg).encode(&mut Encoder::new(&mut buffer)) {
-        Ok(_) => {
-            return Ok(buffer);
-        },
-        Err(error) => return Err(format!("Failed to serialize message. {}", error)),
-    }
+    ::rmp_serde::to_vec(&Message(msg))
+        .map_err(|error| format!("Failed to serialize message. {}", error))
 }
 
 /// Decode a message from bytes.
 pub fn decode_bytes(bytes: Vec<u8>) -> Result<InnerMessage, String> {
-    let mut decoder = Decoder::new(&*bytes);
-    let msg: Message =
-        match Decodable::decode(&mut decoder) {
-            Ok(msg) => msg,
-            Err(error) => return Err(format!("Failed to deserialize message. {:?}", error)),
-        };
-    Ok(msg.0)
+    ::rmp_serde::from_slice::<Message>(&bytes)
+        .map(|msg| msg.0)
+        .map_err(|error| format!("Failed to deserialize message. {}", error))
 }
 
 /// Decode a user message.
@@ -66,5 +54,24 @@ pub fn decode(msg: &Option<glib::Variant>) -> Result<InnerMessage, String> {
     }
     else {
         Err("Missing parameter in user message".to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{decode_bytes, encode};
+    use crate::{FollowMode, InnerMessage};
+
+    #[test]
+    fn message_round_trip() {
+        let bytes = encode(InnerMessage::ActivateHint(FollowMode::Hover, true)).unwrap();
+        assert!(matches!(decode_bytes(bytes), Ok(InnerMessage::ActivateHint(FollowMode::Hover, true))));
+        let bytes = encode(InnerMessage::ActivateSelection()).unwrap();
+        assert!(matches!(decode_bytes(bytes), Ok(InnerMessage::ActivateSelection())));
+    }
+
+    #[test]
+    fn rejects_invalid_message() {
+        assert!(decode_bytes(vec![0xc1]).is_err());
     }
 }
